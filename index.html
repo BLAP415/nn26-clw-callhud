@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>NN26 Camp-Leader Call HUD</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>%F0%9F%8F%95</text></svg>">
+<style>html,body{margin:0;padding:0}</style>
+</head>
+<body>
+<style>
+  :root {
+    --ground:#f3f1fb; --surface:#ffffff; --surface-2:#eceafa;
+    --ink:#1b1533; --ink-soft:#453d66; --muted:#6f688c; --line:#dcd6f0;
+    --accent:#5a49d6; --accent-soft:#ebe8fc;
+    --a:#128a5c; --a-soft:#e0f4ec; --a-line:#8fd7bc;
+    --b:#2170c9; --b-soft:#e2eefb; --b-line:#93c0ee;
+    --c:#a72f96; --c-soft:#f6e5f4; --c-line:#e2a4da;
+    --danger:#c93a54; --danger-soft:#fbe6ea;
+    --shadow:0 1px 2px rgba(27,21,51,.06), 0 8px 24px rgba(27,21,51,.06);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --ground:#120e1f; --surface:#1b1630; --surface-2:#241d3c;
+      --ink:#f1eefb; --ink-soft:#cbc4e8; --muted:#948bb9; --line:#322a4e;
+      --accent:#9484ff; --accent-soft:#271f45;
+      --a:#4bd699; --a-soft:#12291f; --a-line:#2b5c45;
+      --b:#68a8f2; --b-soft:#141f2f; --b-line:#2c4a70;
+      --c:#e07fd0; --c-soft:#2a1728; --c-line:#5c2a54;
+      --danger:#f2647d; --danger-soft:#2c1620;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="light"]{
+    --ground:#f3f1fb; --surface:#ffffff; --surface-2:#eceafa;
+    --ink:#1b1533; --ink-soft:#453d66; --muted:#6f688c; --line:#dcd6f0;
+    --accent:#5a49d6; --accent-soft:#ebe8fc;
+    --a:#128a5c; --a-soft:#e0f4ec; --a-line:#8fd7bc;
+    --b:#2170c9; --b-soft:#e2eefb; --b-line:#93c0ee;
+    --c:#a72f96; --c-soft:#f6e5f4; --c-line:#e2a4da;
+    --danger:#c93a54; --danger-soft:#fbe6ea;
+    --shadow:0 1px 2px rgba(27,21,51,.06), 0 8px 24px rgba(27,21,51,.06);
+  }
+  :root[data-theme="dark"]{
+    --ground:#120e1f; --surface:#1b1630; --surface-2:#241d3c;
+    --ink:#f1eefb; --ink-soft:#cbc4e8; --muted:#948bb9; --line:#322a4e;
+    --accent:#9484ff; --accent-soft:#271f45;
+    --a:#4bd699; --a-soft:#12291f; --a-line:#2b5c45;
+    --b:#68a8f2; --b-soft:#141f2f; --b-line:#2c4a70;
+    --c:#e07fd0; --c-soft:#2a1728; --c-line:#5c2a54;
+    --danger:#f2647d; --danger-soft:#2c1620;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+  }
+
+  *{box-sizing:border-box}
+  body{margin:0}
+  .hud{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(120% 60% at 50% -10%, color-mix(in srgb,var(--accent) 12%, transparent), transparent 60%),
+      var(--ground);
+    color:var(--ink); line-height:1.5; padding:22px clamp(14px,3vw,34px) 60px;
+    min-height:100vh;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+  .mono{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+  h1,h2,h3{margin:0;text-wrap:balance;letter-spacing:-.01em}
+  .eyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+
+  /* header */
+  header{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between;
+    padding-bottom:18px;border-bottom:1px solid var(--line)}
+  header h1{font-size:clamp(24px,3.4vw,36px);font-weight:850;line-height:1.05;margin-top:6px}
+  .mission{color:var(--ink-soft);max-width:60ch;margin-top:10px;font-size:15px}
+  .mission b{color:var(--ink)}
+  .status{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;
+    padding:7px 12px;border-radius:999px;letter-spacing:.02em;white-space:nowrap}
+  .pill.days{background:var(--danger-soft);color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 35%,transparent)}
+  .pill.cap{background:var(--accent);color:#fff}
+  .toggle{cursor:pointer;background:var(--surface);border:1px solid var(--line);color:var(--ink-soft);
+    border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;font-family:inherit}
+  .toggle:hover{border-color:var(--accent);color:var(--accent)}
+
+  /* golden rule */
+  .golden{margin:18px 0;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--accent);
+    border-radius:var(--radius);padding:14px 18px;box-shadow:var(--shadow);display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+  .golden .tag{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);white-space:nowrap}
+  .golden p{margin:0;color:var(--ink-soft);font-size:14.5px}
+  .golden b{color:var(--ink)}
+
+  .section-label{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);margin:30px 0 12px}
+
+  /* funnel */
+  .funnel{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:stretch}
+  .node{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 16px;box-shadow:var(--shadow)}
+  .node .q{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .node .t{font-weight:750;font-size:15px;margin-top:3px}
+  .node .d{color:var(--muted);font-size:13px;margin-top:3px}
+  .stem{display:flex;flex-direction:column;gap:14px;justify-content:center}
+  .branches{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .branch{border-radius:var(--radius);padding:14px 16px;border:1px solid var(--line)}
+  .branch.no{background:var(--danger-soft);border-color:color-mix(in srgb,var(--danger) 30%,transparent)}
+  .branch.yes{background:var(--a-soft);border-color:var(--a-line)}
+  .branch .h{font-weight:850;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+  .branch.no .h{color:var(--danger)} .branch.yes .h{color:var(--a)}
+  .branch p{margin:6px 0 0;font-size:13.5px;color:var(--ink-soft)}
+  .branch p b{color:var(--ink)}
+
+  /* scenario cards */
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+  .card .top{padding:16px 18px 12px;border-top:4px solid}
+  .card.A .top{border-color:var(--a)} .card.B .top{border-color:var(--b)} .card.C .top{border-color:var(--c)}
+  .card .key{font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+  .card.A .key{color:var(--a)} .card.B .key{color:var(--b)} .card.C .key{color:var(--c)}
+  .dot{width:10px;height:10px;border-radius:50%}
+  .card.A .dot{background:var(--a)} .card.B .dot{background:var(--b)} .card.C .dot{background:var(--c)}
+  .card h3{font-size:19px;font-weight:800;margin-top:7px}
+  .card .when{font-size:12.5px;color:var(--muted);margin-top:6px;padding-bottom:12px}
+  .card .body{padding:12px 18px 18px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:10px}
+  .card .do{font-size:14px;color:var(--ink-soft)}
+  .card .do b{color:var(--ink)}
+  .quote{font-size:14px;font-style:italic;color:var(--ink);padding:11px 13px;border-radius:10px;line-height:1.45}
+  .card.A .quote{background:var(--a-soft)} .card.B .quote{background:var(--b-soft)} .card.C .quote{background:var(--c-soft)}
+  .card .never{font-size:12px;color:var(--danger);font-weight:600}
+
+  /* two-column zone */
+  .grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:start}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px}
+  .panel h2{font-size:15px;font-weight:800;margin-bottom:10px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+  tr:last-child td{border-bottom:none}
+  .tag-move{font-weight:900;font-size:12px;padding:2px 8px;border-radius:6px;white-space:nowrap}
+  .m-A{background:var(--a-soft);color:var(--a)} .m-B{background:var(--b-soft);color:var(--b)} .m-C{background:var(--c-soft);color:var(--c)}
+  .m-log{background:var(--surface-2);color:var(--ink-soft)}
+
+  .vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .vs .col{border-radius:10px;padding:10px 12px;font-size:13px}
+  .vs .good{background:var(--a-soft);border:1px solid var(--a-line)}
+  .vs .bad{background:var(--danger-soft);border:1px solid color-mix(in srgb,var(--danger) 30%,transparent)}
+  .vs .lbl{font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+  .vs .good .lbl{color:var(--a)} .vs .bad .lbl{color:var(--danger)}
+  .vs ul{margin:0;padding-left:16px;color:var(--ink-soft)} .vs li{margin:3px 0}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--surface-2);
+    color:var(--ink-soft);border:1px solid var(--line)}
+  .chip b{color:var(--ink)}
+
+  /* links footer */
+  .links{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+  .lk{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 15px;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;gap:9px}
+  .lk .nm{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+  .lk .url{font-size:11.5px;color:var(--muted);word-break:break-all;line-height:1.35}
+  .copy{cursor:pointer;font-family:inherit;font-weight:800;font-size:12px;border:none;border-radius:8px;
+    padding:8px 10px;background:var(--accent);color:#fff;transition:background .15s}
+  .copy:hover{background:color-mix(in srgb,var(--accent) 85%,#000)}
+  .copy.ok{background:var(--a)}
+
+  .blocker{margin-top:16px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;
+    background:var(--danger-soft);border:1px solid color-mix(in srgb,var(--danger) 30%,transparent);
+    border-radius:var(--radius);padding:13px 17px}
+  .blocker .tag{font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--danger);white-space:nowrap}
+  .blocker p{margin:0;font-size:13.5px;color:var(--ink-soft)} .blocker b{color:var(--ink)}
+
+  footer{margin-top:26px;text-align:center;color:var(--muted);font-size:12px}
+
+  a{color:var(--accent)}
+  button:focus-visible,.toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  @media (max-width:920px){
+    .cards{grid-template-columns:1fr}
+    .grid2{grid-template-columns:1fr}
+    .links{grid-template-columns:1fr}
+    .funnel{grid-template-columns:1fr}
+    .branches{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="hud">
+  <div class="wrap">
+
+    <header>
+      <div>
+        <div class="eyebrow">Dirtybird Campout × Northern Nights 2026</div>
+        <h1>Camp-Leader Win-Back — Call HUD</h1>
+        <p class="mission">Prior-year camp leaders who haven't rebought. Two jobs each call: <b>find out if they're coming (and why not)</b>, then <b>solve for yes.</b> You bring a crew back, not a ticket.</p>
+      </div>
+      <div class="status">
+        <span class="pill days">⏱ ~10 DAYS OUT</span>
+        <span class="pill cap">NO CAP · SELL IT OUT</span>
+        <button class="toggle" id="themeBtn" aria-label="Toggle light or dark theme">◐ Theme</button>
+      </div>
+    </header>
+
+    <div class="golden">
+      <span class="tag">🚫 Golden rule</span>
+      <p>You're a <b>generous host inviting family home</b> — never a seller who needs the sale. <b>Start at Scenario A every call.</b> Step to B or C only when <i>they</i> give you a real reason. Discounts are <b>rewards for loyalty, not a fire-sale.</b> Urgency comes from the event — never from us needing numbers.</p>
+    </div>
+
+    <div class="section-label">The call funnel — every call</div>
+    <div class="funnel">
+      <div class="stem">
+        <div class="node">
+          <div class="q">Open</div>
+          <div class="t">Warm & personal</div>
+          <div class="d">"You camped with us in [year] — wanted to call you directly."</div>
+        </div>
+        <div class="node" style="border-color:var(--accent)">
+          <div class="q">Q1 · Triage</div>
+          <div class="t">Are you even around that weekend? <span class="mono">Jul 16–19</span></div>
+        </div>
+      </div>
+      <div class="branches">
+        <div class="branch no">
+          <div class="h">✕ No / can't come → Q2: WHY</div>
+          <p><b>Log the reason code</b> — this intel is the deliverable. Then soft-hold: <i>"If it shifts, I'll text the link — it's transferable, zero risk."</i> Warm exit.</p>
+        </div>
+        <div class="branch yes">
+          <div class="h">✓ Yes / maybe → Q3: "What'll it take?"</div>
+          <p>Hand them the mic. They name the blocker → you pick a scenario below, <b>starting at A.</b> Close on the call — no cap, no callback.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Three ways to close — start high, work down</div>
+    <div class="cards">
+      <div class="card A">
+        <div class="top">
+          <div class="key"><span class="dot"></span>Scenario A</div>
+          <h3>Share the link</h3>
+          <div class="when">They're in or warm. Most loyal leaders just need a nudge + a link — don't discount what you don't have to.</div>
+        </div>
+        <div class="body">
+          <div class="do"><b>Do:</b> pitch the 4-pack, text the link, close. Confident and done.</div>
+          <div class="quote">"Perfect — texting you the crew link right now so you lock your spots before camping fills up. Consider it handled?"</div>
+        </div>
+      </div>
+      <div class="card B">
+        <div class="top">
+          <div class="key"><span class="dot"></span>Scenario B</div>
+          <h3>Loyalty discount</h3>
+          <div class="when">Genuine price hesitation from a loyal buyer (2–3 yrs / whale). A reward — not a rescue.</div>
+        </div>
+        <div class="body">
+          <div class="do"><b>Do:</b> discount as much as it takes — framed as <b>earned.</b></div>
+          <div class="quote">"You've camped with us [3] years — let me take care of you. Because you're one of our OGs I can do [$X off] the crew pack. That get you back to camp?"</div>
+          <div class="never">✕ Never: "we'll cut you a deal, sales are slow." The frame is <b>we value YOU.</b></div>
+        </div>
+      </div>
+      <div class="card C">
+        <div class="top">
+          <div class="key"><span class="dot"></span>Scenario C</div>
+          <h3>Buy 4, 5th free</h3>
+          <div class="when">It's about group size, or they're the one herding everyone. Go bigger for bigger camps.</div>
+        </div>
+        <div class="body">
+          <div class="do"><b>Do:</b> buy the 4-pack, add the <b>5th on us</b> (buy 8 → 2, etc.).</div>
+          <div class="quote">"Here's what I'll do for the person wrangling the whole crew — grab your 4-pack and I'll put the 5th on us. Bring everyone; one's on me."</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Read the room</div>
+    <div class="grid2">
+      <div class="panel">
+        <h2>They say → your move</h2>
+        <table>
+          <thead><tr><th>They say…</th><th>Move</th></tr></thead>
+          <tbody>
+            <tr><td>"Yeah we're in, just hadn't bought."</td><td><span class="tag-move m-A">A</span></td></tr>
+            <tr><td>"Too pricey this year."</td><td><span class="tag-move m-B">B</span></td></tr>
+            <tr><td>"It's just me trying to get everyone."</td><td><span class="tag-move m-C">C</span></td></tr>
+            <tr><td>"My crew fell apart this year."</td><td><span class="tag-move m-A">A</span> <span class="tag-move m-C">C</span></td></tr>
+            <tr><td>"On the fence, meh."</td><td><span class="tag-move m-A">A</span> + what's-new-'26</td></tr>
+            <tr><td>"Doing another festival."</td><td><span class="tag-move m-log">LOG</span> probe, then value</td></tr>
+            <tr><td>"Not sure about dates/travel."</td><td><span class="tag-move m-A">A</span> transferable</td></tr>
+            <tr><td>"Didn't love last year."</td><td><span class="tag-move m-log">LOG</span> specifics; <span class="tag-move m-B">B</span> if whale</td></tr>
+            <tr><td>"Camping'll be sold out / bad spot."</td><td><span class="tag-move m-A">A</span> incl.+first-come = book today</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <h2>Sound like this, not that</h2>
+        <div class="vs">
+          <div class="col good">
+            <div class="lbl">✓ Confident</div>
+            <ul>
+              <li>"Let me take care of you."</li>
+              <li>"You've earned this."</li>
+              <li>"Lock it before camping fills."</li>
+              <li>"One's on me."</li>
+            </ul>
+          </div>
+          <div class="col bad">
+            <div class="lbl">✕ Desperate</div>
+            <ul>
+              <li>"We really need you back."</li>
+              <li>"Please, whatever it takes."</li>
+              <li>"Can you help us out?"</li>
+              <li>"I'll do anything."</li>
+            </ul>
+          </div>
+        </div>
+        <h2>Log a reason — every call</h2>
+        <div class="chips">
+          <span class="chip mono"><b>PRICE</b></span>
+          <span class="chip mono"><b>NO-CREW</b></span>
+          <span class="chip mono"><b>DATES</b></span>
+          <span class="chip mono"><b>WENT-ELSE</b></span>
+          <span class="chip mono"><b>LINEUP</b></span>
+          <span class="chip mono"><b>LIFE</b></span>
+          <span class="chip mono"><b>PRIOR-EXP</b></span>
+          <span class="chip mono"><b>UNDECIDED</b></span>
+          <span class="chip mono"><b>AVAILABLE-YES</b></span>
+          <span class="chip mono"><b>BOUGHT ✅</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Send the link on the call · tap to copy</div>
+    <div class="links">
+      <div class="lk">
+        <span class="nm">🎟 4-Pack GA</span>
+        <span class="url" id="u-ga">https://www.tixr.com/groups/northernnights/events/dirtybird-campout-x-northern-nights-music-festival-2026-160064?sort=RECOMMENDED&COL=2415&A=L</span>
+        <button class="copy" data-target="u-ga">Copy GA link</button>
+      </div>
+      <div class="lk">
+        <span class="nm">✨ 4-Pack VIP</span>
+        <span class="url" id="u-vip">https://www.tixr.com/groups/northernnights/events/dirtybird-campout-x-northern-nights-music-festival-2026-160064?sort=RECOMMENDED&COL=2418&A=L</span>
+        <button class="copy" data-target="u-vip">Copy VIP link</button>
+      </div>
+      <div class="lk">
+        <span class="nm">🏕 General event page</span>
+        <span class="url" id="u-gen">https://www.tixr.com/pr/INNERBLOOM/160064</span>
+        <button class="copy" data-target="u-gen">Copy event link</button>
+      </div>
+    </div>
+
+    <div class="blocker">
+      <span class="tag">⚠ Monday blocker</span>
+      <p><b>Confirm with TIXR how a rep applies a B/C discount on the call</b> — comp code, custom cart, or manual order. No mechanism = no discount close. Also confirm price basis (per-pack vs per-ticket) so callers quote the right number.</p>
+    </div>
+
+    <footer>NN26 Camp-Leader Win-Back · phone-first · built 2026-07-06 · call Tier A (biggest crews / 3-yr loyalists) first</footer>
+
+  </div>
+</div>
+
+<script>
+  (function(){
+    var btn=document.getElementById('themeBtn');
+    btn.addEventListener('click',function(){
+      var cur=document.documentElement.getAttribute('data-theme');
+      var isDark=cur? cur==='dark' : window.matchMedia('(prefers-color-scheme:dark)').matches;
+      document.documentElement.setAttribute('data-theme', isDark?'light':'dark');
+    });
+    document.querySelectorAll('.copy').forEach(function(b){
+      b.addEventListener('click',function(){
+        var t=document.getElementById(b.getAttribute('data-target'));
+        var txt=t?t.textContent.trim():'';
+        var done=function(){var o=b.textContent;b.textContent='✓ Copied!';b.classList.add('ok');
+          setTimeout(function(){b.textContent=o;b.classList.remove('ok');},1500);};
+        if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,done);}
+        else{var r=document.createRange();r.selectNode(t);var s=getSelection();s.removeAllRanges();s.addRange(r);
+          try{document.execCommand('copy');}catch(e){} s.removeAllRanges(); done();}
+      });
+    });
+  })();
+</script>
+
+</body>
+</html>
